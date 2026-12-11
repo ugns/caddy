@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+builder=$(awk '$1=="FROM" && $NF=="builder" {print $2}' Containerfile)
+runtime=$(awk '$1=="FROM" && NF==2 {print $2}' Containerfile)
+l4=$(sed -n 's/^ARG LAYER4_VERSION=//p' Containerfile)
+[[ $builder =~ ^docker\.io/library/caddy:([0-9]+\.[0-9]+\.[0-9]+)-builder-alpine@sha256:[a-f0-9]{64}$ ]]
+version=v${BASH_REMATCH[1]}
+[[ $runtime =~ ^docker\.io/library/caddy:([0-9]+\.[0-9]+\.[0-9]+)-alpine@sha256:[a-f0-9]{64}$ ]]
+[[ v${BASH_REMATCH[1]} == "$version" ]]
+[[ $l4 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+
+image=localhost/caddy:ci
+podman pull "$builder"
+podman pull "$runtime"
+podman run --rm --entrypoint sh "$builder" -ec 'test "$CADDY_VERSION" = "$1"' sh "$version"
+podman run --rm --entrypoint sh "$runtime" -ec 'test "$CADDY_VERSION" = "$1"' sh "$version"
+podman build --format oci -t "$image" .
+[[ $(podman image inspect --format '{{.Architecture}}' "$image") == "${TEST_ARCH:?}" ]]
+for ref in "$runtime" "$image"; do
+    [[ $(podman run --rm "$ref" caddy version | awk '{print $1}') == "$version" ]]
+done
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+podman image inspect "$runtime" > "$tmp/upstream.json"
+podman image inspect "$image" > "$tmp/custom.json"
+python3 - "$tmp" <<'PY'
+import json
+import pathlib
+import sys
+root = pathlib.Path(sys.argv[1])
+a, b = [json.loads((root / f"{n}.json").read_text())[0] for n in ("upstream", "custom")]
+for key in ("Architecture", "Os"):
+    assert a.get(key) == b.get(key), key
+for key in ("User", "Entrypoint", "Cmd", "Env", "WorkingDir", "Volumes", "ExposedPorts", "StopSignal", "Healthcheck"):
+    assert a["Config"].get(key) == b["Config"].get(key), key
+PY
+
+podman run --rm "$runtime" caddy list-modules | grep -E '^[a-z][a-z0-9_.-]*$' | sort -u > "$tmp/upstream-modules"
+podman run --rm "$image" caddy list-modules | grep -E '^[a-z][a-z0-9_.-]*$' | sort -u > "$tmp/custom-modules"
+comm -23 "$tmp/upstream-modules" "$tmp/custom-modules" > "$tmp/missing"
+test ! -s "$tmp/missing"
+grep -Fx layer4 "$tmp/custom-modules"
+grep -Fx layer4.handlers.proxy "$tmp/custom-modules"
+grep -Fx layer4.handlers.tls "$tmp/custom-modules"
+
+upstream_cap=$(podman run --rm --entrypoint getcap "$runtime" /usr/bin/caddy)
+custom_cap=$(podman run --rm --entrypoint getcap "$image" /usr/bin/caddy)
+test -n "$upstream_cap"
+test "$upstream_cap" = "$custom_cap"
+podman run --rm "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+podman run --rm --entrypoint sh "$image" -ec 'test -s /usr/share/licenses/ugns-caddy/caddy/LICENSE; test -s /usr/share/licenses/ugns-caddy/caddy-l4/LICENSE'
