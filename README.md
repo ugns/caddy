@@ -9,7 +9,7 @@ A general-purpose Caddy container image with the [Layer 4 module](https://github
 - Target platforms: linux/amd64 and linux/arm64.
 - Distribution: `ghcr.io/ugns/caddy`.
 - Build Caddy using the official Alpine builder and xcaddy with an explicitly pinned Caddy and Layer 4 version.
-- Inherit the official runtime image and replace only the Caddy executable, apart from descriptive metadata and required license material.
+- Inherit the official runtime image and replace only the Caddy executable, apart from descriptive metadata, required license material and temporary targeted security fixes.
 - Preserve the upstream command, entrypoint, user, working directory, ports, volumes, environment and default configuration.
 
 This is an independent downstream image, not an official Caddy distribution. No deployment-specific configuration, credentials, certificates or policies are included.
@@ -29,6 +29,14 @@ Publish only from validated release tags on main history. Build and test both ar
 ## Maintenance
 
 Renovate proposes reviewed dependency updates without automerge. Track builder and runtime version changes together, their digests independently, and Layer 4 separately. CI must enforce consistency even for manual edits. Pin actions by full commit SHA, restrict workflow permissions and never publish from untrusted pull requests. Schedule security scans of published immutable image digests.
+
+## Vulnerability management
+
+Both release and scheduled scans retain two Grype JSON reports per architecture: a comprehensive report covering all detected vulnerabilities (including those without fixes), and an enforcement report that blocks fixable high or critical findings. Scanner execution errors or invalid reports block validation even when the comprehensive scan does not enforce a severity threshold.
+
+Prefer upstream image and module updates. When a fix is available but not yet incorporated upstream, use explicit, reviewed security pins, verify the resolved versions and runtime compatibility, and rebuild and rescan both architectures. Remove temporary overrides when upstream incorporates the fixes. Never dynamically change dependencies based on scan results during a release build.
+
+High or critical findings without available fixes remain visible for exposure assessment and monitoring; they do not automatically block the fixable-vulnerability gate. Review them before approving a release. Lower-severity findings are handled through normal dependency maintenance. Any false-positive exception requires documented evidence and narrow scope. Never suppress findings merely to pass CI.
 
 ## Licensing
 
