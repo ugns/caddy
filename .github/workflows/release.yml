@@ -72,7 +72,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          sudo env TEST_ARCH="$ARCH" IMAGE_VERSION="$IMAGE_VERSION" VCS_REF="$GITHUB_SHA" bash scripts/verify-image.sh
+          sudo env TEST_ARCH="$ARCH" IMAGE_VERSION="$IMAGE_VERSION" VCS_REF="$GITHUB_SHA" LICENSE_EVIDENCE_DIR="$PWD/dist" bash scripts/verify-image.sh
+          sudo chmod a+r dist/license-*
           sudo env TEST_IMAGE=localhost/caddy:ci python3 scripts/test-container.py
           sudo podman save --format oci-archive -o "dist/image-$ARCH.tar" localhost/caddy:ci
           sudo chmod a+r "dist/image-$ARCH.tar"
@@ -119,12 +120,14 @@ jobs:
           path: |
             dist/scan-*.json
             dist/sbom-*.json
+            dist/license-*.json
+            dist/license-*.tar.gz
           if-no-files-found: warn
           retention-days: 3
       - name: Record build metadata and checksums
         run: |
           printf 'commit=%s\nversion=%s\narchitecture=%s\nrun=%s\n' "$GITHUB_SHA" "$IMAGE_VERSION" "$ARCH" "$GITHUB_RUN_ID" > "dist/build-$ARCH.txt"
-          (cd dist && sha256sum image-*.tar sbom-*.json scan-*.json build-*.txt > SHA256SUMS)
+          (cd dist && sha256sum image-*.tar sbom-*.json scan-*.json license-*.json license-*.tar.gz build-*.txt > SHA256SUMS)
       - name: Verify image archive and manifest
         run: |
           (cd dist && sha256sum --strict -c SHA256SUMS)
@@ -256,6 +259,6 @@ jobs:
           set -euo pipefail
           cd release
           rm -rf oci
-          sha256sum sbom-*.json scan-*.json build-*.txt manifest-*.json index.json index-digest.txt image-reference.txt > SHA256SUMS
-          printf 'OCI image: `%s`\n\nNative builds tested for both architectures. Review attached SBOMs and scan reports, verify anonymous GHCR access and attestations before publishing this draft. No latest alias is set automatically.\n' "$(cat image-reference.txt)" > notes.md
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file notes.md sbom-*.json scan-*.json build-*.txt manifest-*.json index.json index-digest.txt image-reference.txt SHA256SUMS
+          sha256sum sbom-*.json scan-*.json license-*.json license-*.tar.gz build-*.txt manifest-*.json index.json index-digest.txt image-reference.txt > SHA256SUMS
+          printf 'OCI image: `%s`\n\nNative builds tested for both architectures. Review attached license inventories, license material, SBOMs and scan reports, verify anonymous GHCR access and attestations before publishing this draft. No latest alias is set automatically.\n' "$(cat image-reference.txt)" > notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file notes.md sbom-*.json scan-*.json license-*.json license-*.tar.gz build-*.txt manifest-*.json index.json index-digest.txt image-reference.txt SHA256SUMS
