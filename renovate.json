@@ -43,6 +43,38 @@
         "digest"
       ],
       "groupName": null
+    },
+    {
+      "description": "Track temporary Alpine fixes on the runtime Alpine branch",
+      "matchDatasources": [
+        "apk"
+      ],
+      "registryUrls": [
+        "https://dl-cdn.alpinelinux.org/alpine?branch=v3.24&components=main&arch=x86_64"
+      ]
+    },
+    {
+      "description": "Keep BusyBox subpackages synchronized",
+      "matchDatasources": [
+        "apk"
+      ],
+      "matchPackageNames": [
+        "busybox",
+        "busybox-binsh",
+        "ssl_client"
+      ],
+      "groupName": "BusyBox security packages"
+    },
+    {
+      "description": "Keep OpenSSL libraries synchronized",
+      "matchDatasources": [
+        "apk"
+      ],
+      "matchPackageNames": [
+        "libcrypto3",
+        "libssl3"
+      ],
+      "groupName": "OpenSSL security packages"
     }
   ],
   "customManagers": [
@@ -56,6 +88,17 @@
       ],
       "datasourceTemplate": "go",
       "depNameTemplate": "github.com/mholt/caddy-l4"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Containerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=go depName=github\\.com/klauspost/compress\\nARG COMPRESS_VERSION=(?<currentValue>v[^\\s]+)"
+      ],
+      "datasourceTemplate": "go",
+      "depNameTemplate": "github.com/klauspost/compress"
     }
   ]
 }

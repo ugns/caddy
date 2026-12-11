@@ -1,0 +1,100 @@
+name: Published image security scan
+on:
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: published-image-security
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-26.04
+    outputs:
+      available: ${{ steps.release.outputs.available }}
+      digest: ${{ steps.release.outputs.digest }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Only published, non-prerelease releases qualify; drafts are not public releases.
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft,isPrerelease,isLatest --jq '.[] | select(.isLatest and (.isDraft | not) and (.isPrerelease | not)) | .tagName')
+          if [[ -z "$tag" ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No published stable release to scan."
+            exit 0
+          fi
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern image-reference.txt
+          ref=$(cat image-reference.txt)
+          [[ "$ref" =~ ^ghcr\.io/ugns/caddy@sha256:[a-f0-9]{64}$ ]]
+          echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "digest=${ref#*@}" >> "$GITHUB_OUTPUT"
+  scan:
+    needs: resolve
+    if: needs.resolve.outputs.available == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    env:
+      INDEX_DIGEST: ${{ needs.resolve.outputs.digest }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Retrieve published platform by immutable digest
+        run: |
+          set -euo pipefail
+          image=ghcr.io/ugns/caddy
+          mkdir -p dist
+          skopeo inspect --raw "docker://$image@$INDEX_DIGEST" > dist/index.json
+          [[ "sha256:$(sha256sum dist/index.json | cut -d ' ' -f1)" == "$INDEX_DIGEST" ]]
+          jq -e '(.manifests | length) == 2 and ([.manifests[].platform | .os + "/" + .architecture] | sort) == ["linux/amd64","linux/arm64"]' dist/index.json
+          digest=$(jq -er --arg arch "$ARCH" '.manifests[] | select(.platform.architecture == $arch) | .digest' dist/index.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          skopeo copy --preserve-digests "docker://$image@$digest" "oci-archive:dist/image.tar:scan"
+          skopeo inspect --raw oci-archive:dist/image.tar > dist/manifest.json
+          [[ "sha256:$(sha256sum dist/manifest.json | cut -d ' ' -f1)" == "$digest" ]]
+          printf '%s@%s\n' "$image" "$digest" > dist/image-reference.txt
+      - name: Comprehensive vulnerability report
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: oci-archive:dist/image.tar
+          fail-build: false
+          only-fixed: false
+          output-format: json
+          output-file: dist/scan-all.json
+      - name: Validate comprehensive report
+        run: python3 scripts/report-scan.py "dist/scan-all.json" --all
+      - name: Scan published image
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: oci-archive:dist/image.tar
+          severity-cutoff: high
+          only-fixed: true
+          output-format: json
+          output-file: dist/scan.json
+      - name: Report blocking vulnerabilities
+        if: always()
+        run: |
+          if test -f dist/scan.json; then
+            python3 scripts/report-scan.py dist/scan.json
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: published-scan-${{ matrix.arch }}
+          path: |
+            dist/scan.json
+            dist/scan-all.json
+            dist/index.json
+            dist/manifest.json
+            dist/image-reference.txt
+          if-no-files-found: warn
+          retention-days: 14
