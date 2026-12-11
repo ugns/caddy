@@ -29,3 +29,12 @@ COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 COPY --from=builder /licenses/ /usr/share/licenses/ugns-caddy/
 COPY LICENSE NOTICE /usr/share/licenses/ugns-caddy/
 RUN setcap cap_net_bind_service=+p /usr/bin/caddy
+
+ARG IMAGE_VERSION=development
+ARG VCS_REF=unknown
+LABEL org.opencontainers.image.title="Caddy with Layer 4" \
+      org.opencontainers.image.description="Caddy with the Layer 4 module" \
+      org.opencontainers.image.source="https://github.com/ugns/caddy" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="$IMAGE_VERSION" \
+      org.opencontainers.image.revision="$VCS_REF"
