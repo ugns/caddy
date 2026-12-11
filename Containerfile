@@ -5,7 +5,7 @@ ARG LAYER4_VERSION=v0.1.3
 
 # GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
 # renovate: datasource=go depName=github.com/klauspost/compress
-ARG COMPRESS_VERSION=v1.20.2
+ARG COMPRESS_VERSION=v1.20.5
 
 RUN set -eux; \
     GOTOOLCHAIN=local xcaddy build "$CADDY_VERSION" \
