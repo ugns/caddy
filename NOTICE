@@ -1,0 +1,9 @@
+ugns/caddy
+
+This project packages Caddy and the Caddy Layer 4 module from their upstream projects.
+
+Caddy: https://github.com/caddyserver/caddy
+Caddy Layer 4: https://github.com/mholt/caddy-l4
+Official container packaging: https://github.com/caddyserver/caddy-docker
+
+This file identifies upstream projects; it does not replace their license texts or attribution notices. Applicable upstream notices and license texts must be retained in distributed images.
