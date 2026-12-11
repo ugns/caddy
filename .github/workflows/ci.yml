@@ -30,7 +30,7 @@ jobs:
           TEST_ARCH: ${{ matrix.arch }}
         run: |
           bash -n scripts/verify-image.sh
-          sudo env TEST_ARCH="$TEST_ARCH" bash scripts/verify-image.sh
+          sudo env GO_BINARY="$(command -v go)" TEST_ARCH="$TEST_ARCH" bash scripts/verify-image.sh
       - name: Functional acceptance tests
         run: |
           python3 -m py_compile scripts/test-container.py
