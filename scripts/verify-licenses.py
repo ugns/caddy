@@ -88,6 +88,8 @@ def main():
         actual[name] = tuple(module[key] for key in
                              ("version", "sum", "effective_path", "effective_version", "effective_sum"))
         validate_files(module["files"])
+        require(not module["has_license_material"] or bool(module["files"]),
+                f"License coverage claim without material: {name}")
         if not module["has_license_material"]:
             missing.append(f'{module["effective_path"]}@{module["effective_version"]}')
     require(actual == expected, "License inventory differs from linked Go modules")
