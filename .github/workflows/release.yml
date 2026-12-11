@@ -7,6 +7,7 @@ on:
       - 'Containerfile'
       - 'LICENSE'
       - 'NOTICE'
+      - '.github/workflows/security-scan.yml'
   push:
     tags: ['v*']
 permissions:
@@ -79,6 +80,16 @@ jobs:
           upload-release-assets: false
       - name: Verify SBOM contains compiled upstream modules
         run: python3 scripts/verify-sbom.py "dist/sbom-$ARCH.spdx.json"
+      - name: Comprehensive vulnerability report
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          sbom: dist/sbom-${{ matrix.arch }}.spdx.json
+          fail-build: false
+          only-fixed: false
+          output-format: json
+          output-file: dist/scan-all-${{ matrix.arch }}.json
+      - name: Validate comprehensive report
+        run: python3 scripts/report-scan.py "dist/scan-all-$ARCH.json" --all
       - name: Scan image SBOM
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
