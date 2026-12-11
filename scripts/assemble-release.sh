@@ -51,7 +51,7 @@ c=json.load(sys.stdin)
 assert (c["os"],c["architecture"]) == ("linux",sys.argv[1]), c
 ' "$arch"
     podman manifest add "$manifest" "$archive"
-    cp "$dir/sbom-$arch.spdx.json" "$dir/scan-$arch.json" "$dir/build-$arch.txt" "$dir/manifest-$arch.json" "$out/"
+    cp "$dir/sbom-$arch.spdx.json" "$dir/scan-$arch.json" "$dir/scan-all-$arch.json" "$dir/build-$arch.txt" "$dir/manifest-$arch.json" "$out/"
 done
 podman manifest push --all --format oci "$manifest" "oci:$out/oci:release"
 skopeo inspect --raw "oci:$out/oci:release" > "$out/index.json"
