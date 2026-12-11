@@ -7,3 +7,5 @@ Caddy Layer 4: https://github.com/mholt/caddy-l4
 Official container packaging: https://github.com/caddyserver/caddy-docker
 
 This file identifies upstream projects; it does not replace their license texts or attribution notices. Applicable upstream notices and license texts must be retained in distributed images.
+
+Compiled Go module and toolchain license material is collected in /usr/share/licenses/ugns-caddy/ in the image. See go-inventory.json for original and effective module versions and file hashes. The project-level Apache-2.0 license does not relicense upstream dependencies or the Alpine base.
