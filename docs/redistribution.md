@@ -1,10 +1,10 @@
 # Redistribution review and source availability plan
 
-This document is an engineering policy and review plan, not a legal opinion or certification. Do not publicly release the image before the corresponding-source collection and review steps below are completed.
+This document is an engineering policy and review plan, not a legal opinion or certification. Do not publicly release the image until applicable redistribution obligations and corresponding-source availability have been reviewed.
 
 ## Evidence and source identity
 
-The shipped Caddy binary and installed APK database are authoritative for dependency inventory. Go licensing evidence records the effective module version and file hashes. The APK database records each installed package's name, version, origin, declared license, architecture and exact aports build commit. Deduplicate source retrieval by (origin, version, aports commit), not just package name or upstream release.
+The shipped Caddy binary and installed APK database are authoritative for dependency inventory. Go licensing evidence records the effective module version and file hashes. The APK database records each installed package's name, version, origin, declared license, architecture and exact aports build commit. Identify Alpine sources by (origin, version, aports commit), not just package name or upstream release.
 
 Review baseline: PR #12 Release run 48882791589, native AMD64 and ARM64 archives. Artifact checksums were independently verified. Both contain 151 linked Go modules, 244 collected license material files and 32 APK packages from 20 origins. Both share the same Go inventory and APK source identities. These counts are observations, not fixed CI expectations.
 
@@ -19,20 +19,29 @@ The Go module-root text review is preliminary: 70 Apache-style, 48 MIT-style, 32
 - Permissive/copyleft alternatives: libcap, zstd. Verify the applicable permissive choice rather than assuming all files qualify.
 - Other origins: preserve applicable license and notice material as well.
 
-Collect sources for all 20 origins by default, rather than relying on license-expression heuristics to decide which source to retain. Derive the actual origin set from the image each time, not a hardcoded list.
+## Upstream-first source availability
 
-## Implementation sequence
+This project does not modify upstream program source. It compiles upstream Caddy and Layer 4, selects an explicitly pinned unmodified Go module replacement where necessary, and installs Alpine-distributed packages. Our own packaging and build instructions are public.
 
-1. Capture the APK build commit directly from the installed database. Verify it is present and valid before tag builds can proceed.
-2. Resolve each origin at that exact commit in the official Alpine aports repository. Verify the APKBUILD package version/revision matches the shipped package. Include the recipe, local patches, configuration, install scripts and source archives referenced by it. Use Alpine's abuild fetch/verify mechanism in an isolated build-only environment; review any recipe before executing it and do not pass secrets. Validate declared source checksums and fail closed on missing or mismatched inputs.
-3. Collect applicable Alpine license texts and attribution from the exact sources, including package-specific materials, and evaluate LGPL relinking requirements, MPL source availability and mixed-license cases. Review nested Go licensing material and preserve the exact source identities of compiled replacements. No source tooling or source archive needs to enter the runtime image.
-4. Produce deterministic checksummed source bundles and a manifest mapping every binary package to its source origin, version, commit and files. Compare native architectures and deduplicate only where source identities and material are identical.
-5. Make source archives and license materials available with the corresponding binary releases at no charge, with discoverable source links in the package/release documentation. Ensure required source remains available for as long as the matching binaries are offered; assess retention for applicable license obligations. Review a registry-hosted source artifact if necessary to provide equivalent access alongside GHCR binaries. Do not rely on short-lived CI artifacts or generic upstream links as the only source.
-6. Gate first publication on verified source availability, reviewed license obligations and a complete evidence bundle. Reapply the same checks for subsequent releases and dependency updates.
+- The canonical source is the upstream author's distribution for Go modules and the Go toolchain, at the exact effective version or commit.
+- For Alpine binaries, the canonical reference is the matching Alpine aports recipe at the recorded build commit, including any Alpine patches, local files, and the upstream source distribution specified by that recipe.
+- Preserve applicable license and attribution texts. Source links do not replace those texts.
+- Publish version-specific source references alongside the corresponding image release. Resolve and check exact source identities and availability before publication; a generic homepage or link to a moving branch is not sufficient.
+- No blanket source mirroring, mandatory archives for every package, embedded source archives, or separate OCI source artifacts are planned.
+
+## Redistribution review
+
+GPLv2 section 3 applies to binary redistribution even without local modifications. A source link alone does not necessarily satisfy its conditions: the FSF's GPLv2 FAQ describes arrangements to maintain equivalent access when using another site. GPLv3 section 6(d) expressly permits third-party hosting with clear directions and continued source availability. MPL section 3.2 requires source availability and directions to obtain it. Evaluate LGPL and mixed-license requirements separately.
+
+Before a public release, confirm a compliant source-access method for covered packages, including Alpine's modifications and build scripts where applicable. If upstream access is insufficient or cannot be maintained, arrange reliable access, retain or publish the necessary corresponding source selectively, or defer distribution. Do not make a written source offer without confirming the ability to honor it and obtaining maintainer approval. Route source availability issues through the repository's issue tracker, without implying that this is a substitute for any applicable license requirement.
+
+Keep the generated inventory and release evidence; avoid a parallel manually maintained dependency list. Review new dependencies or changes as part of the release process. No source retrieval or mirroring pipeline is required by default.
 
 ## References
 
 - https://opensource.org/license/GPL-2.0 (section 3)
+- https://www.gnu.org/licenses/old-licenses/gpl-2.0-faq.html
+- https://opensource.org/license/gpl-3.0 (section 6)
 - https://softwarefreedom.org/resources/2014/SFLC-Guide_to_GPL_Compliance_2d_ed.html
 - https://www.mozilla.org/en-US/MPL/2.0/ (section 3)
 - https://github.com/alpinelinux/aports
