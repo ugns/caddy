@@ -27,8 +27,7 @@
         "minor",
         "patch"
       ],
-      "groupName": "Caddy base image versions",
-      "separateMinorPatch": false
+      "groupName": "Caddy base image versions"
     },
     {
       "description": "Track Caddy base image digest updates separately from version updates",
