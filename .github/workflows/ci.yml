@@ -31,3 +31,7 @@ jobs:
         run: |
           bash -n scripts/verify-image.sh
           sudo env TEST_ARCH="$TEST_ARCH" bash scripts/verify-image.sh
+      - name: Functional acceptance tests
+        run: |
+          python3 -m py_compile scripts/test-container.py
+          sudo python3 scripts/test-container.py
