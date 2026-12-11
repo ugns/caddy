@@ -51,7 +51,6 @@ test -n "$upstream_cap"
 test "$upstream_cap" = "$custom_cap"
 podman run --rm "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
-
 # Reject unexpected APK additions, removals, or version changes.
 for ref in "$runtime" "$image"; do
     if [[ "$ref" == "$runtime" ]]; then name=upstream; else name=custom; fi
@@ -88,5 +87,5 @@ podman cp "$cid:/usr/bin/caddy" "$tmp/caddy"
 podman cp "$cid:/usr/share/licenses/ugns-caddy" "$tmp/licenses"
 podman rm "$cid"
 trap 'rm -rf "$tmp"' EXIT
-go version -m "$tmp/caddy" > "$tmp/build-info"
+"${GO_BINARY:-go}" version -m "$tmp/caddy" > "$tmp/build-info"
 python3 scripts/verify-licenses.py "$tmp/build-info" "$tmp/licenses" "$tmp/custom.apk" "${LICENSE_EVIDENCE_DIR:-$tmp/evidence}" "${TEST_ARCH:?}"
