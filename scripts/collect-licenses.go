@@ -73,9 +73,10 @@ func classify(rel string) (collect, license bool) {
 	switch parts[0] {
 	case "LICENSE", "LICENCE", "COPYING", "UNLICENSE":
 		return true, true
-	case "NOTICE", "COPYRIGHT", "PATENTS", "AUTHORS", "ATTRIBUTION", "ACKNOWLEDGMENTS", "ACKNOWLEDGEMENTS", "LEGAL", "THIRD":
+	case "NOTICE", "COPYRIGHT", "PATENTS", "AUTHORS", "ATTRIBUTION", "ACKNOWLEDGMENTS", "ACKNOWLEDGEMENTS", "LEGAL":
 		return true, false
 	}
+	if strings.HasPrefix(name, "THIRD_PARTY") || strings.HasPrefix(name, "THIRD-PARTY") || strings.HasPrefix(name, "THIRDPARTY") { return true, false }
 	return false, false
 }
 
