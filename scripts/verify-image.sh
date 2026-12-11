@@ -15,7 +15,7 @@ podman pull "$builder"
 podman pull "$runtime"
 podman run --rm --entrypoint sh "$builder" -ec 'test "$CADDY_VERSION" = "$1"' sh "$version"
 podman run --rm --entrypoint sh "$runtime" -ec 'test "$CADDY_VERSION" = "$1"' sh "$version"
-podman build --format oci -t "$image" .
+podman build --format oci --build-arg IMAGE_VERSION="${IMAGE_VERSION:-development}" --build-arg VCS_REF="${VCS_REF:-unknown}" -t "$image" .
 [[ $(podman image inspect --format '{{.Architecture}}' "$image") == "${TEST_ARCH:?}" ]]
 for ref in "$runtime" "$image"; do
     [[ $(podman run --rm "$ref" caddy version | awk '{print $1}') == "$version" ]]
