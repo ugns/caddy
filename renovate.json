@@ -10,5 +10,53 @@
   "dependencyDashboard": {
     "enabled": true
   },
-  "automerge": false
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Synchronize Caddy builder and runtime version updates",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "docker.io/library/caddy",
+        "library/caddy",
+        "caddy"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "groupName": "Caddy base image versions",
+      "separateMinorPatch": false
+    },
+    {
+      "description": "Track Caddy base image digest updates separately from version updates",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "docker.io/library/caddy",
+        "library/caddy",
+        "caddy"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "groupName": null
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Containerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=go depName=github\\.com/mholt/caddy-l4\\nARG LAYER4_VERSION=(?<currentValue>v[^\\s]+)"
+      ],
+      "datasourceTemplate": "go",
+      "depNameTemplate": "github.com/mholt/caddy-l4"
+    }
+  ]
 }
