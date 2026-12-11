@@ -1,0 +1,5 @@
+dist/
+release/
+incoming/
+*.tar
+__pycache__/
