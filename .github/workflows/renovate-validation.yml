@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     container:
-      image: docker.io/renovate/renovate:45.23.2@sha256:160dba96ab1334b6834bdcb33bea918178b358633d8e127a1aa03c3872640a80
+      image: docker.io/renovate/renovate:45.30.2@sha256:7215aa08c5882b90594b9925917f2e602139596b09c519674b35b3fd7749a1e7
       options: --user 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
