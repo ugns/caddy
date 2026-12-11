@@ -51,3 +51,32 @@ test -n "$upstream_cap"
 test "$upstream_cap" = "$custom_cap"
 podman run --rm "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 podman run --rm --entrypoint sh "$image" -ec 'test -s /usr/share/licenses/ugns-caddy/caddy/LICENSE; test -s /usr/share/licenses/ugns-caddy/caddy-l4/LICENSE'
+
+# Reject unexpected APK additions, removals, or version changes.
+for ref in "$runtime" "$image"; do
+    if [[ "$ref" == "$runtime" ]]; then name=upstream; else name=custom; fi
+    podman run --rm --entrypoint sh "$ref" -ec 'cat /lib/apk/db/installed' > "$tmp/$name.apk"
+done
+python3 - "$tmp" <<'PY'
+import pathlib
+import re
+import sys
+root = pathlib.Path(sys.argv[1])
+def inventory(name):
+    result = {}
+    for block in (root / (name + ".apk")).read_text().split("\n\n"):
+        fields = dict(line.split(":", 1) for line in block.splitlines() if ":" in line)
+        if "P" in fields and "V" in fields:
+            result[fields["P"]] = fields["V"]
+    return result
+before, after = inventory("upstream"), inventory("custom")
+pins = dict(re.findall(r"^    ([a-z0-9_-]+)=([0-9][^\s\\]+)", pathlib.Path("Containerfile").read_text(), re.M))
+assert pins, "no remediation pins"
+assert before.keys() == after.keys(), (before.keys() - after.keys(), after.keys() - before.keys())
+for package in sorted(before):
+    expected = pins.get(package, before[package])
+    assert after[package] == expected, (package, expected, after[package])
+    if before[package] != after[package]:
+        print(f"APK {package}: {before[package]} -> {after[package]}")
+assert pins.keys() <= before.keys(), "pin is not an inherited package"
+PY
