@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tarfile
@@ -53,7 +54,9 @@ def apk_inventory(path):
             continue
         packages.append({"name": fields["P"], "version": fields["V"],
                          "origin": fields.get("o", fields["P"]),
-                         "license": fields.get("L", "")})
+                         "license": fields.get("L", ""),
+                         "aports_commit": fields.get("c", ""),
+                         "package_architecture": fields.get("A", "")})
     require(bool(packages), "Empty APK inventory")
     return sorted(packages, key=lambda p: p["name"])
 
@@ -104,9 +107,12 @@ def main():
     packages = apk_inventory(apk)
     missing_apk = [p["name"] for p in packages if not p["license"].strip()
                    or p["license"].strip().lower() in {"unknown", "none", "noassertion"}]
+    missing_source = [p["name"] for p in packages
+                      if not re.fullmatch(r"[0-9a-f]{40}", p["aports_commit"])]
     result = {"architecture": arch, "go": inventory, "apk_packages": packages,
               "missing_go_license_material": sorted(missing),
-              "missing_apk_license_expressions": missing_apk}
+              "missing_apk_license_expressions": missing_apk,
+              "missing_apk_source_commits": missing_source}
     out.mkdir(parents=True, exist_ok=True)
     (out / f"license-inventory-{arch}.json").write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n")
@@ -123,10 +129,10 @@ def main():
                         archive.addfile(member, source)
     print(f"Verified {len(actual)} compiled Go modules, {len(seen)} material files, "
           f"{len(packages)} Alpine packages")
-    for name in missing + missing_apk:
+    for name in sorted(set(missing + missing_apk + missing_source)):
         print(f"LICENSE REVIEW REQUIRED: {name}")
     if os.environ.get("LICENSE_RELEASE") == "true":
-        require(not missing and not missing_apk, "Unresolved license evidence blocks release")
+        require(not missing and not missing_apk and not missing_source, "Unresolved license evidence blocks release")
 
 
 if __name__ == "__main__":
