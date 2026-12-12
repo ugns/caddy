@@ -35,6 +35,8 @@ GPLv2 section 3 applies to binary redistribution even without local modification
 
 Before a public release, confirm a compliant source-access method for covered packages, including Alpine's modifications and build scripts where applicable. If upstream access is insufficient or cannot be maintained, arrange reliable access, retain or publish the necessary corresponding source selectively, or defer distribution. Do not make a written source offer without confirming the ability to honor it and obtaining maintainer approval. Route source availability issues through the repository's issue tracker, without implying that this is a substitute for any applicable license requirement.
 
+The generated per-platform license inventory includes version-specific Go module discovery links (pkg.go.dev), the official Go toolchain source archive, Alpine aports trees at exact build commits, and the packaging repository at the release commit. Use the effective module path and version to follow the module's repository link to the upstream author distribution; Go module discovery pages are not themselves upstream source repositories. For Alpine, locate the recorded origin in the pinned aports tree and follow the APKBUILD source entries, retaining any patches and build files as applicable. The tree link does not assume main, community or testing. These references are generated offline and do not assert source availability or license compliance.
+
 Keep the generated inventory and release evidence; avoid a parallel manually maintained dependency list. Review new dependencies or changes as part of the release process. No source retrieval or mirroring pipeline is required by default.
 
 ## References
