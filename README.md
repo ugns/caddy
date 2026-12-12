@@ -28,7 +28,7 @@ Both architectures must pass HTTP reverse proxy, standard Caddyfile, TCP proxy, 
 
 ## Release policy
 
-Git tags use `v<Caddy>-l4.<Layer4>-r<N>`; container tags omit the leading v. For example, `2.11.9-l4.0.1.3-r1` is an illustrative tag, not a published release. Reset the positive revision to 1 when either upstream version changes; increment it for packaging or digest-only rebuilds of the same version pair. Never overwrite a released composite tag. Production consumers should pin the published OCI index digest.
+Git tags use `v<Caddy>-l4.<Layer4>-r<N>`; container tags omit the leading v. For example, `2.11.9-l4.0.1.3-r2` identifies packaging revision 2 of this version pair. The r1 attempt uploaded an image but did not complete attestation or release creation; it is not a supported release. Reset the positive revision to 1 when either upstream version changes; increment it for packaging or digest-only rebuilds of the same version pair. Never overwrite a released composite tag. Production consumers should pin the published OCI index digest.
 
 Publish only from validated release tags on main history. Build and test both architectures natively, scan runtime OS and Go dependencies, generate per-platform SBOMs, assemble the verified OCI index, and publish provenance and artifact attestations against the actual published digest. Verify anonymous registry access. A mutable latest alias may be added after a successful release and verification; it is not a deployment identity.
 

@@ -2,14 +2,14 @@
 
 This independent image preserves the official Caddy Alpine container's runtime conventions and adds the upstream [Caddy Layer 4 module](https://github.com/mholt/caddy-l4). It does not include application-specific configuration.
 
-**Pre-release status:** The examples below use the planned initial tag, `2.11.9-l4.0.1.3-r1`. They require a published image; the tag is not yet available. Consult the [releases page](https://github.com/ugns/caddy/releases) for published versions and verified image references.
+**Pre-release status:** The examples below use the planned initial tag, `2.11.9-l4.0.1.3-r2`. They require a published image; the r2 tag is not yet available. The earlier r1 attempt uploaded an image but did not complete attestation or release creation; do not use r1 as a supported release. Consult the [releases page](https://github.com/ugns/caddy/releases) for published versions and verified image references.
 
 ## Pull and verify
 
 The same image reference selects the native Linux AMD64 or ARM64 image automatically. Examples use Podman; equivalent Docker commands may be used.
 
 ```sh
-IMAGE=ghcr.io/ugns/caddy:2.11.9-l4.0.1.3-r1
+IMAGE=ghcr.io/ugns/caddy:2.11.9-l4.0.1.3-r2
 podman pull "$IMAGE"
 podman run --rm "$IMAGE" caddy version
 podman run --rm "$IMAGE" caddy list-modules | grep '^layer4'

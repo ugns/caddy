@@ -189,18 +189,28 @@ jobs:
           set -euo pipefail
           (cd release && sha256sum --strict -c SHA256SUMS)
           printf '%s' "$GH_TOKEN" | sudo podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Refuse to overwrite an existing version; only a definite missing manifest permits publication.
-          if result=$(sudo skopeo inspect --raw "docker://$IMAGE:$VERSION" 2>&1); then
-            echo "::error::Release tag already exists"; exit 1
-          elif ! grep -qiE "manifest unknown|name unknown" <<< "$result"; then
-            printf "%s\n" "$result" >&2; exit 1
+          expected="$(cat release/index-digest.txt)"
+          [[ "$expected" =~ ^sha256:[a-f0-9]{64}$ ]]
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          manifest="$tmp/manifest"
+          # Resume an incomplete publication only when the existing index is identical.
+          # Keep stderr separate: hash the raw manifest bytes, not command diagnostics.
+          if sudo skopeo inspect --raw "docker://$IMAGE:$VERSION" > "$manifest" 2>"$tmp/inspect-error"; then
+            digest="$(sha256sum "$manifest" | cut -d ' ' -f1)"
+            if [[ "sha256:$digest" != "$expected" ]]; then
+              echo "::error::Release tag already exists with a different digest: expected $expected, got sha256:$digest"
+              exit 1
+            fi
+            echo "Release index already published with matching digest; skipping upload"
+          elif grep -qiE "manifest unknown|name unknown" "$tmp/inspect-error"; then
+            sudo skopeo copy --all --preserve-digests "oci:release/oci:release" "docker://$IMAGE:$VERSION"
+          else
+            cat "$tmp/inspect-error" >&2
+            exit 1
           fi
-          sudo skopeo copy --all --preserve-digests "oci:release/oci:release" "docker://$IMAGE:$VERSION"
           # A newly created package may not be readable immediately after push.
           # Retry reads only, never a digest mismatch or the image upload.
-          expected="$(cat release/index-digest.txt)"
-          manifest="$(mktemp)"
-          trap 'rm -f "$manifest"' EXIT
           verified=false
           for delay in 0 5 10 20 30 30; do
             sleep "$delay"
@@ -221,6 +231,13 @@ jobs:
           fi
           echo "digest=sha256:$digest" >> "$GITHUB_OUTPUT"
           printf '%s@sha256:%s\n' "$IMAGE" "$digest" > release/image-reference.txt
+      - name: Login to GHCR for attestations
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+          logout: true
       - name: Attest public image provenance
         if: github.event.repository.private == false
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -251,7 +268,7 @@ jobs:
           subject-digest: ${{ steps.platforms.outputs.arm64 }}
           sbom-path: release/sbom-arm64.spdx.json
           push-to-registry: true
-      - name: Log out of registry
+      - name: Log out of Podman registry
         if: always()
         run: sudo podman logout ghcr.io || true
       - name: Create draft release
