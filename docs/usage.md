@@ -2,7 +2,7 @@
 
 This independent image preserves the official Caddy Alpine container's runtime conventions and adds the upstream [Caddy Layer 4 module](https://github.com/mholt/caddy-l4). It does not include application-specific configuration.
 
-**Pre-release status:** The examples below use the planned initial tag, `2.11.9-l4.0.1.3-r2`. They require a published image; the r2 tag is not yet available. The earlier r1 attempt uploaded an image but did not complete attestation or release creation; do not use r1 as a supported release. Consult the [releases page](https://github.com/ugns/caddy/releases) for published versions and verified image references.
+The examples below use the first successful public release, [`2.11.9-l4.0.1.3-r2`](https://github.com/ugns/caddy/releases/tag/v2.11.9-l4.0.1.3-r2). No registry credentials are needed to pull the public image. The earlier r1 attempt did not complete attestation or release creation and is not a supported release. Consult the [releases page](https://github.com/ugns/caddy/releases) for published versions and verified image references.
 
 ## Pull and verify
 
@@ -20,7 +20,7 @@ For production, replace the tag in IMAGE with the immutable OCI index reference 
 For public releases, the provenance attestation can be verified using a GitHub CLI version with attestation support:
 
 ```sh
-# IMAGE must contain the published index digest, not an illustrative tag.
+# IMAGE must contain the published index digest, not a version tag.
 gh attestation verify "oci://$IMAGE" --repo ugns/caddy
 ```
 
