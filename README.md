@@ -2,7 +2,7 @@
 
 A general-purpose Caddy container image with the [Layer 4 module](https://github.com/mholt/caddy-l4), based on the [official Caddy Alpine images](https://github.com/caddyserver/caddy-docker).
 
-**Status:** Under development. No supported container release is available yet.
+**Status:** Publicly available. See [releases](https://github.com/ugns/caddy/releases) for versioned images, verified digests, and release evidence.
 
 ## Scope
 
@@ -18,7 +18,13 @@ This is an independent downstream image, not an official Caddy distribution. No 
 
 See [Usage and configuration examples](docs/usage.md) for pulling and pinning an image, standard HTTP configuration, native TCP proxying, TLS termination, PROXY protocol v2, persistent storage and configuration reloads.
 
-The image is intended as a general-purpose alternative to the official Caddy image when Layer 4 functionality is required. The examples use the planned first release tag; no supported image is available until the initial release has been published and verified.
+The image is intended as a general-purpose alternative to the official Caddy image when Layer 4 functionality is required. Public images can be pulled without registry authentication. The first successful release is [`2.11.9-l4.0.1.3-r2`](https://github.com/ugns/caddy/releases/tag/v2.11.9-l4.0.1.3-r2).
+
+```sh
+docker pull ghcr.io/ugns/caddy:2.11.9-l4.0.1.3-r2
+```
+
+For production, use the immutable OCI index reference from the selected release's `image-reference.txt`. No `latest` container tag is currently provided.
 
 ## Build and validation contract
 
