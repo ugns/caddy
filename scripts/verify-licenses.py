@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 import sys
 import tarfile
+from urllib.parse import quote
 
 
 def require(condition, message):
@@ -61,6 +62,39 @@ def apk_inventory(path):
     return sorted(packages, key=lambda p: p["name"])
 
 
+def go_module_reference(path, version):
+    # Go module paths may be vanity domains, nested modules or semantic
+    # import paths; do not guess a Git repository, tag or subdirectory.
+    return "https://pkg.go.dev/" + quote(path, safe="/") + "@" + quote(version, safe="")
+
+
+def source_references(inventory, packages, revision):
+    for module in inventory["modules"]:
+        module["module_version_url"] = go_module_reference(
+            module["effective_path"], module["effective_version"])
+    for package in packages:
+        commit = package["aports_commit"]
+        # The origin is a separate field: main/community/testing is not
+        # recorded in the installed APK database. Do not guess its directory.
+        package["aports_tree_url"] = (
+            "https://gitlab.alpinelinux.org/alpine/aports/-/tree/" + commit
+            if re.fullmatch(r"[0-9a-f]{40}", commit) else None
+        )
+    go_version = inventory["go_version"]
+    require(re.fullmatch(r"go[0-9]+\.[0-9]+(?:\.[0-9]+)?", go_version),
+            "Unsupported Go toolchain source version")
+    valid_revision = bool(re.fullmatch(r"[0-9a-f]{40}", revision))
+    if os.environ.get("LICENSE_RELEASE") == "true":
+        require(valid_revision, "Missing packaging source commit")
+    return {
+        "go_toolchain_source_url": "https://go.dev/dl/" + go_version + ".src.tar.gz",
+        "packaging_revision": revision if valid_revision else None,
+        "packaging_source_url": (
+            "https://github.com/ugns/caddy/tree/" + revision if valid_revision else None
+        ),
+    }
+
+
 def main():
     info, root, apk, out = map(Path, sys.argv[1:5])
     arch = sys.argv[5]
@@ -109,7 +143,9 @@ def main():
                    or p["license"].strip().lower() in {"unknown", "none", "noassertion"}]
     missing_source = [p["name"] for p in packages
                       if not re.fullmatch(r"[0-9a-f]{40}", p["aports_commit"])]
+    references = source_references(inventory, packages, os.environ.get("VCS_REF", "unknown"))
     result = {"architecture": arch, "go": inventory, "apk_packages": packages,
+              "source_references": references,
               "missing_go_license_material": sorted(missing),
               "missing_apk_license_expressions": missing_apk,
               "missing_apk_source_commits": missing_source}

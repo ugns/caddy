@@ -25,12 +25,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test license evidence helpers
+        run: python3 scripts/test-verify-licenses.py
       - name: Build and verify
         env:
           TEST_ARCH: ${{ matrix.arch }}
         run: |
           bash -n scripts/verify-image.sh
-          sudo env GO_BINARY="$(command -v go)" TEST_ARCH="$TEST_ARCH" bash scripts/verify-image.sh
+          sudo env GO_BINARY="$(command -v go)" TEST_ARCH="$TEST_ARCH" VCS_REF="$GITHUB_SHA" bash scripts/verify-image.sh
       - name: Functional acceptance tests
         run: |
           python3 -m py_compile scripts/test-container.py
