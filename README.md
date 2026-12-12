@@ -14,6 +14,12 @@ A general-purpose Caddy container image with the [Layer 4 module](https://github
 
 This is an independent downstream image, not an official Caddy distribution. No deployment-specific configuration, credentials, certificates or policies are included.
 
+## Usage
+
+See [Usage and configuration examples](docs/usage.md) for pulling and pinning an image, standard HTTP configuration, native TCP proxying, TLS termination, PROXY protocol v2, persistent storage and configuration reloads.
+
+The image is intended as a general-purpose alternative to the official Caddy image when Layer 4 functionality is required. The examples use the planned first release tag; no supported image is available until the initial release has been published and verified.
+
 ## Build and validation contract
 
 The build must use independently digest-pinned builder and runtime images with matching Caddy versions. Verify the resolved Go module versions and reject mismatches. Validate the upstream module set and runtime metadata against the pinned official runtime.
