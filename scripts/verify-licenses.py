@@ -69,16 +69,9 @@ def go_module_reference(path, version):
 
 
 def source_references(inventory, packages, revision):
-    modules = []
     for module in inventory["modules"]:
-        path, version = module["effective_path"], module["effective_version"]
-        modules.append({
-            "module": module["path"],
-            "effective_path": path,
-            "effective_version": version,
-            "effective_sum": module["effective_sum"],
-            "module_version_url": go_module_reference(path, version),
-        })
+        module["module_version_url"] = go_module_reference(
+            module["effective_path"], module["effective_version"])
     for package in packages:
         commit = package["aports_commit"]
         # The origin is a separate field: main/community/testing is not
@@ -94,7 +87,6 @@ def source_references(inventory, packages, revision):
     if os.environ.get("LICENSE_RELEASE") == "true":
         require(valid_revision, "Missing packaging source commit")
     return {
-        "go_modules": modules,
         "go_toolchain_source_url": "https://go.dev/dl/" + go_version + ".src.tar.gz",
         "packaging_revision": revision if valid_revision else None,
         "packaging_source_url": (
