@@ -21,7 +21,7 @@ The Go module-root text review is preliminary: 70 Apache-style, 48 MIT-style, 32
 
 ## Upstream-first source availability
 
-This project does not modify upstream program source. It compiles upstream Caddy and Layer 4, selects an explicitly pinned unmodified Go module replacement where necessary, and installs Alpine-distributed packages. Our own packaging and build instructions are public.
+This project does not modify upstream program source. It compiles upstream Caddy, Layer 4 and (in OIDC-enabled releases) caddy-oidc, selects an explicitly pinned unmodified Go module replacement where necessary, and installs Alpine-distributed packages. Our own packaging and build instructions are public.
 
 - The canonical source is the upstream author's distribution for Go modules and the Go toolchain, at the exact effective version or commit.
 - For Alpine binaries, the canonical reference is the matching Alpine aports recipe at the recorded build commit, including any Alpine patches, local files, and the upstream source distribution specified by that recipe.
@@ -38,6 +38,10 @@ Before a public release, confirm a compliant source-access method for covered pa
 The generated per-platform license inventory includes version-specific Go module discovery links (pkg.go.dev), the official Go toolchain source archive, Alpine aports trees at exact build commits, and the packaging repository at the release commit. Use the effective module path and version to follow the module's repository link to the upstream author distribution; Go module discovery pages are not themselves upstream source repositories. For Alpine, locate the recorded origin in the pinned aports tree and follow the APKBUILD source entries, retaining any patches and build files as applicable. The tree link does not assume main, community or testing. These references are generated offline and do not assert source availability or license compliance.
 
 Keep the generated inventory and release evidence; avoid a parallel manually maintained dependency list. Review new dependencies or changes as part of the release process. No source retrieval or mirroring pipeline is required by default.
+
+## Incremental OIDC candidate review
+
+See [OIDC release evidence](oidc-release-review.md) for the historical candidate comparison with the published Layer-4-only r2 release, including newly introduced MPL-2.0 Go modules and exact source references. The existing upstream-first source availability policy applies to those modules as well. Current source accessibility is not a guarantee of continued access; retain the version-specific directions with the release and address any availability failure under the redistribution policy above.
 
 ## References
 

@@ -6,7 +6,7 @@ The published upstream module is pinned and unmodified. The local fixture uses e
 
 ## Evidence and gates
 
-Commit [9065fbd](https://github.com/ugns/caddy/commit/9065fbddc5cd77ab8256051975c293055c76c7b6) passed [CI](https://github.com/ugns/caddy/actions/runs/49371221535), [release validation](https://github.com/ugns/caddy/actions/runs/49371221471) and [Renovate validation](https://github.com/ugns/caddy/actions/runs/49371221446). This is historical evidence, not evidence for a later commit.
+Commit [a2c7706](https://github.com/ugns/caddy/commit/a2c7706e2a246b5321f9484979a2f9d1658fcb65) passed [CI, attempt 2](https://github.com/ugns/caddy/actions/runs/49374427061/attempts/2), [release validation](https://github.com/ugns/caddy/actions/runs/49374427480) and [Renovate validation](https://github.com/ugns/caddy/actions/runs/49374427501). These are historical results for the reviewed candidate, not evidence for later commits. The first ARM64 CI attempt failed on a Go checksum database transport error; the unchanged rerun passed. See [incremental release evidence](oidc-release-review.md).
 
 | Area | Acceptance scope |
 | --- | --- |
@@ -17,7 +17,7 @@ Commit [9065fbd](https://github.com/ugns/caddy/commit/9065fbddc5cd77ab8256051975
 | Request handling | Untrusted forwarded headers, unsafe return URI, no-store on login/callback |
 | Provider failure | Cold discovery/JWKS and UserInfo immediate 503, token invalid grant; no protected upstream access |
 | Configuration | Missing issuer/client ID, invalid secret length, no allow policy |
-| Trusted proxies | New acceptance test: distinct loopback peers, only one explicitly trusted, with identical forwarded headers; pending validation on this commit |
+| Trusted proxies | Passed on both architectures: distinct loopback peers, only one explicitly trusted, with identical forwarded headers |
 
 The consumed-code replay test relies on provider code consumption; it does not establish independent state replay protection. The trusted-proxy test checks callback URL generation, not end-to-end TLS or the behavior of a real edge proxy.
 
