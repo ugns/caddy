@@ -99,6 +99,17 @@
       ],
       "datasourceTemplate": "go",
       "depNameTemplate": "github.com/klauspost/compress"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Containerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=go depName=github\\.com/relvacode/caddy-oidc\\nARG OIDC_VERSION=(?<currentValue>v[^\\s]+)"
+      ],
+      "datasourceTemplate": "go",
+      "depNameTemplate": "github.com/relvacode/caddy-oidc"
     }
   ]
 }

@@ -42,15 +42,17 @@ jobs:
           set -euo pipefail
           caddy=$(sed -nE 's|^FROM docker.io/library/caddy:([0-9.]+)-builder-alpine@.*|\1|p' Containerfile)
           l4=$(sed -n 's/^ARG LAYER4_VERSION=v//p' Containerfile)
+          oidc=$(sed -n 's/^ARG OIDC_VERSION=v//p' Containerfile)
           [[ "$caddy" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$l4" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          version="$caddy-l4.$l4-r0"
+          [[ "$oidc" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="$caddy-l4.$l4-oidc.$oidc-r0"
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             version="${GITHUB_REF_NAME#v}"
-            [[ "$version" == "$caddy-l4.$l4-r"* ]]
+            [[ "$version" == "$caddy-l4.$l4-oidc.$oidc-r"* ]]
             revision="${version##*-r}"
             [[ "$revision" =~ ^[1-9][0-9]*$ ]]
-            [[ "$version" == "$caddy-l4.$l4-r$revision" ]]
+            [[ "$version" == "$caddy-l4.$l4-oidc.$oidc-r$revision" ]]
             git merge-base --is-ancestor HEAD origin/main
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -75,6 +77,7 @@ jobs:
           sudo env GO_BINARY="$(command -v go)" TEST_ARCH="$ARCH" IMAGE_VERSION="$IMAGE_VERSION" VCS_REF="$GITHUB_SHA" LICENSE_EVIDENCE_DIR="$PWD/dist" LICENSE_RELEASE="${{ startsWith(github.ref, 'refs/tags/') }}" bash scripts/verify-image.sh
           sudo chmod a+r dist/license-*
           sudo env TEST_IMAGE=localhost/caddy:ci python3 scripts/test-container.py
+          sudo env TEST_IMAGE=localhost/caddy:ci python3 scripts/test-oidc.py
           sudo podman save --format oci-archive -o "dist/image-$ARCH.tar" localhost/caddy:ci
           sudo chmod a+r "dist/image-$ARCH.tar"
           sudo podman image inspect localhost/caddy:ci > "$RUNNER_TEMP/image-inspect.json"

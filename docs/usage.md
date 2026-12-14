@@ -1,6 +1,6 @@
 # Usage and configuration
 
-This independent image preserves the official Caddy Alpine container's runtime conventions and adds the upstream [Caddy Layer 4 module](https://github.com/mholt/caddy-l4). It does not include application-specific configuration.
+This independent image preserves the official Caddy Alpine container's runtime conventions and adds the upstream [Caddy Layer 4 module](https://github.com/mholt/caddy-l4). It does not include application-specific configuration. New OIDC-enabled releases also include [caddy-oidc](https://github.com/relvacode/caddy-oidc); see [OIDC evaluation configuration](oidc-usage.md) and [security acceptance](oidc-security.md). The historical release used below is Layer-4-only.
 
 The examples below use the first successful public release, [`2.11.9-l4.0.1.3-r2`](https://github.com/ugns/caddy/releases/tag/v2.11.9-l4.0.1.3-r2). No registry credentials are needed to pull the public image. The earlier r1 attempt did not complete attestation or release creation and is not a supported release. Consult the [releases page](https://github.com/ugns/caddy/releases) for published versions and verified image references.
 

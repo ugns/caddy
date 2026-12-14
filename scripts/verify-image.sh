@@ -4,11 +4,13 @@ set -euo pipefail
 builder=$(awk '$1=="FROM" && $NF=="builder" {print $2}' Containerfile)
 runtime=$(awk '$1=="FROM" && NF==2 {print $2}' Containerfile)
 l4=$(sed -n 's/^ARG LAYER4_VERSION=//p' Containerfile)
+oidc=$(sed -n 's/^ARG OIDC_VERSION=//p' Containerfile)
 [[ $builder =~ ^docker\.io/library/caddy:([0-9]+\.[0-9]+\.[0-9]+)-builder-alpine@sha256:[a-f0-9]{64}$ ]]
 version=v${BASH_REMATCH[1]}
 [[ $runtime =~ ^docker\.io/library/caddy:([0-9]+\.[0-9]+\.[0-9]+)-alpine@sha256:[a-f0-9]{64}$ ]]
 [[ v${BASH_REMATCH[1]} == "$version" ]]
 [[ $l4 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ $oidc =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 
 image=localhost/caddy:ci
 podman pull "$builder"
@@ -44,6 +46,9 @@ test ! -s "$tmp/missing"
 grep -Fx layer4 "$tmp/custom-modules"
 grep -Fx layer4.handlers.proxy "$tmp/custom-modules"
 grep -Fx layer4.handlers.tls "$tmp/custom-modules"
+grep -Fx http.handlers.oidc "$tmp/custom-modules"
+grep -Fx http.oidc.authenticators.cookie "$tmp/custom-modules"
+grep -Fx http.oidc.authenticators.bearer "$tmp/custom-modules"
 
 upstream_cap=$(podman run --rm --entrypoint getcap "$runtime" /usr/bin/caddy)
 custom_cap=$(podman run --rm --entrypoint getcap "$image" /usr/bin/caddy)
