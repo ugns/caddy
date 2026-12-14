@@ -42,8 +42,8 @@ def require(condition, message):
         raise AssertionError(message)
 
 
-def call(port, path="/", headers=None, method="GET"):
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+def call(port, path="/", headers=None, method="GET", timeout=20):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         conn.request(method, path, headers=headers or {})
         resp = conn.getresponse()
@@ -80,6 +80,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             self.reply(200, {"keys": [f.jwk]})
         elif self.path == "/userinfo":
             if self.headers.get("Authorization") == "Bearer fixture-unavailable":
+                f.userinfo_failures += 1
                 self.reply(503, {})
             elif self.headers.get("Authorization") != "Bearer fixture-access":
                 self.reply(401, {})
@@ -196,6 +197,7 @@ def main():
                         "e": b64(bytes.fromhex("010001"))}
         provider.codes = {}
         provider.exchanges = 0
+        provider.userinfo_failures = 0
 
         def sign(claims, bad=False):
             header = b64(json.dumps({"alg": "RS256", "kid": "fixture"}).encode())
@@ -293,7 +295,17 @@ def main():
                 path = "/oauth2/callback?" + urllib.parse.urlencode(
                     {"state": state_override or state, "code": code})
                 before = upstream.hits
-                result = call(listen, path, {"Cookie": csrf})
+                failure_count = provider.userinfo_failures
+                started = time.monotonic()
+                # Five retries of immediate 503 responses take 31 seconds.
+                # Keep the ordinary callback deadline unchanged.
+                result = call(listen, path, {"Cookie": csrf},
+                              timeout=45 if mode == "userinfo-error" else 20)
+                if mode == "userinfo-error":
+                    require(provider.userinfo_failures - failure_count == 6,
+                            "unexpected UserInfo retry count")
+                    require(time.monotonic() - started < 45,
+                            "UserInfo failure exceeded fixture deadline")
                 require(upstream.hits == before, "callback reached upstream")
                 if replay:
                     require(result[0] == 302, "initial callback failed")
