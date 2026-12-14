@@ -1,0 +1,5 @@
+# OIDC security acceptance
+
+The local fixture uses ephemeral RSA keys, loopback HTTP, and manual cookie transport (including Secure cookies). It is not a browser or TLS interoperability test. Never use the fixture configuration in production. Both native CI and release builds must pass the acceptance tests against the compiled image. The fixture deliberately returns an internal `hd` in UserInfo even when the ID token has an external or missing claim, verifying that authorization uses the ID token.
+
+Outstanding production gates: independently read both advisories; test nonce handling (the reviewed flow does not appear to generate or check nonce), server-side state-cookie lifetime and replay, UserInfo subject binding, strict scalar hd handling (the generic matcher accepts arrays), full provider discovery/JWKS failure and malformed configuration tests, trusted-proxy boundary, browser cookie behavior over HTTPS, Google Workspace real-account checks, isolated upstream deployment and rollback. Stateless sessions do not provide immediate provider-side revocation. Do not treat passing fixture tests as production approval.

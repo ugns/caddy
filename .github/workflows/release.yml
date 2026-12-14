@@ -77,6 +77,7 @@ jobs:
           sudo env GO_BINARY="$(command -v go)" TEST_ARCH="$ARCH" IMAGE_VERSION="$IMAGE_VERSION" VCS_REF="$GITHUB_SHA" LICENSE_EVIDENCE_DIR="$PWD/dist" LICENSE_RELEASE="${{ startsWith(github.ref, 'refs/tags/') }}" bash scripts/verify-image.sh
           sudo chmod a+r dist/license-*
           sudo env TEST_IMAGE=localhost/caddy:ci python3 scripts/test-container.py
+          sudo env TEST_IMAGE=localhost/caddy:ci python3 scripts/test-oidc.py
           sudo podman save --format oci-archive -o "dist/image-$ARCH.tar" localhost/caddy:ci
           sudo chmod a+r "dist/image-$ARCH.tar"
           sudo podman image inspect localhost/caddy:ci > "$RUNNER_TEMP/image-inspect.json"
