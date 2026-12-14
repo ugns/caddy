@@ -67,6 +67,10 @@ class Fixture(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         f = self.server
         if self.path == "/.well-known/openid-configuration":
+            if f.discovery_unavailable:
+                f.discovery_failures += 1
+                self.reply(503, {})
+                return
             self.reply(200, {
                 "issuer": f.issuer, "authorization_endpoint": f.issuer + "/authorize",
                 "token_endpoint": f.issuer + "/token", "jwks_uri": f.issuer + "/jwks",
@@ -77,6 +81,10 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 "token_endpoint_auth_methods_supported": ["client_secret_basic"],
             })
         elif self.path == "/jwks":
+            if f.jwks_unavailable:
+                f.jwks_failures += 1
+                self.reply(503, {})
+                return
             self.reply(200, {"keys": [f.jwk]})
         elif self.path == "/userinfo":
             if self.headers.get("Authorization") == "Bearer fixture-unavailable":
@@ -198,6 +206,10 @@ def main():
         provider.codes = {}
         provider.exchanges = 0
         provider.userinfo_failures = 0
+        provider.discovery_unavailable = False
+        provider.discovery_failures = 0
+        provider.jwks_unavailable = False
+        provider.jwks_failures = 0
 
         def sign(claims, bad=False):
             header = b64(json.dumps({"alg": "RS256", "kid": "fixture"}).encode())
@@ -247,18 +259,60 @@ def main():
         args = ("--network", "host", "-v", f"{config}:/test/Caddyfile:ro")
         podman("run", "--rm", *args, IMAGE, "caddy", "validate", "--config",
                "/test/Caddyfile", "--adapter", "caddyfile")
-        try:
+        baseline = config.read_text()
+        invalid_configs = {
+            "missing issuer": baseline.replace(f"        issuer {provider.issuer}\n", "", 1),
+            "missing client ID": baseline.replace(f"        client_id {CLIENT}\n", "", 1),
+            "invalid cookie secret": "\n".join(
+                "            secret too-short" if line.startswith("            secret ")
+                else line for line in baseline.split("\n")),
+            "no allow rule": baseline.replace(
+                f"            allow {{\n                user *\n"
+                f"                claim hd {DOMAIN}\n            }}\n", "", 1),
+        }
+        invalid = root / "invalid.Caddyfile"
+        for label, candidate in invalid_configs.items():
+            require(candidate != baseline, "invalid configuration mutation failed: " + label)
+            invalid.write_text(candidate)
+            result = podman("run", "--rm", "--network", "host",
+                            "-v", f"{invalid}:/test/Caddyfile:ro",
+                            IMAGE, "caddy", "validate", "--config",
+                            "/test/Caddyfile", "--adapter", "caddyfile", check=False)
+            require(result.returncode == 1, "invalid configuration not rejected: " + label)
+            print("PASS invalid configuration " + label, flush=True)
+
+        def start_caddy():
             podman("run", "-d", "--name", name, *args, IMAGE, "caddy", "run",
                    "--config", "/test/Caddyfile", "--adapter", "caddyfile")
             deadline = time.monotonic() + 30
             while True:
                 try:
-                    call(listen)
-                    break
+                    with socket.create_connection(("127.0.0.1", listen), timeout=1):
+                        return
                 except OSError:
                     if time.monotonic() >= deadline:
                         raise
                     time.sleep(.2)
+
+        # Use a disposable cold instance: no cached successful discovery.
+        provider.discovery_unavailable = True
+        try:
+            start_caddy()
+            before = upstream.hits
+            status, h, _ = call(listen, "/dashboard", {"Accept": "text/html"}, timeout=45)
+            require(status >= 400 and status < 600, "discovery outage did not fail closed")
+            require(not h.get("Location") and not h.get_all("Set-Cookie"),
+                    "discovery outage initiated authentication")
+            require(upstream.hits == before and not h.get("X-Test-Upstream"),
+                    "discovery outage reached upstream")
+            require(provider.discovery_failures == 6, "unexpected discovery retry count")
+            print("PASS cold discovery HTTP 503 failure", flush=True)
+        finally:
+            podman("rm", "-f", name, check=False)
+            provider.discovery_unavailable = False
+
+        try:
+            start_caddy()
 
             def denied(path="/", headers=None, method="GET"):
                 before = upstream.hits
@@ -300,7 +354,7 @@ def main():
                 # Five retries of immediate 503 responses take 31 seconds.
                 # Keep the ordinary callback deadline unchanged.
                 result = call(listen, path, {"Cookie": csrf},
-                              timeout=45 if mode == "userinfo-error" else 20)
+                              timeout=45 if mode in ("userinfo-error", "jwks-error") else 20)
                 if mode == "userinfo-error":
                     require(provider.userinfo_failures - failure_count == 6,
                             "unexpected UserInfo retry count")
@@ -339,6 +393,17 @@ def main():
             require(provider.exchanges == before, "invalid state reached token endpoint")
             require(exchange(wrong_pkce=True)[0] == 400, "PKCE mismatch accepted")
             print("PASS state and PKCE rejection", flush=True)
+            # No successful token verification yet: exercise a cold JWKS outage.
+            provider.jwks_unavailable = True
+            try:
+                status, h, _ = exchange("jwks-error")
+                require(status == 400, "JWKS outage accepted a token")
+                require(not any(x.startswith(COOKIE + "=") for x in
+                                h.get_all("Set-Cookie", [])), "JWKS outage issued session")
+                require(provider.jwks_failures == 6, "unexpected JWKS retry count")
+                print("PASS cold JWKS HTTP 503 failure", flush=True)
+            finally:
+                provider.jwks_unavailable = False
             exchange(replay=True)
             print("PASS callback replay with consumed authorization code", flush=True)
 
