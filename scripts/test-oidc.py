@@ -337,7 +337,11 @@ def main():
                         tampered = cookie_name + "=" + ("A" if value[0] != "A" else "B") + value[1:]
                         denied(headers={"Cookie": tampered})
                     else:
-                        time.sleep(5)
+                        # Upstream v0.4.5 allows five seconds of clock skew
+                        # beyond the ID-token expiry (session.ValidateClock).
+                        # The fixture issues a four-second token; wait beyond
+                        # both intervals, including a one-second margin.
+                        time.sleep(10)
                         denied(headers={"Cookie": session})
                 print("PASS session " + mode, flush=True)
         finally:
