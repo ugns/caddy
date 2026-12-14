@@ -4,6 +4,9 @@ FROM docker.io/library/caddy:2.11.9-builder-alpine@sha256:eb9c50343f779a125fd9d5
 ARG LAYER4_VERSION=v0.1.3
 
 # GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
+# renovate: datasource=go depName=github.com/relvacode/caddy-oidc
+ARG OIDC_VERSION=v0.4.5
+
 # renovate: datasource=go depName=github.com/klauspost/compress
 ARG COMPRESS_VERSION=v1.20.5
 
@@ -11,16 +14,18 @@ COPY scripts/collect-licenses.go /tmp/collect-licenses.go
 RUN set -eux; \
     GOTOOLCHAIN=local xcaddy build "$CADDY_VERSION" \
         --with "github.com/mholt/caddy-l4@$LAYER4_VERSION" \
+        --with "github.com/relvacode/caddy-oidc@$OIDC_VERSION" \
         --replace "github.com/klauspost/compress=github.com/klauspost/compress@$COMPRESS_VERSION" \
         --output /usr/bin/caddy; \
     go version -m /usr/bin/caddy > /tmp/build-info; \
     cat /tmp/build-info; \
-    awk -v caddy="$CADDY_VERSION" -v l4="$LAYER4_VERSION" ' \
+    awk -v caddy="$CADDY_VERSION" -v l4="$LAYER4_VERSION" -v oidc="$OIDC_VERSION" ' \
         $1 == "dep" && $2 == "github.com/caddyserver/caddy/v2" { c++; if ($3 != caddy) exit 1; tracked=1; next } \
         $1 == "dep" && $2 == "github.com/mholt/caddy-l4" { l++; if ($3 != l4) exit 1; tracked=1; next } \
+        $1 == "dep" && $2 == "github.com/relvacode/caddy-oidc" { o++; if ($3 != oidc) exit 1; tracked=1; next } \
         $1 == "=>" && tracked { exit 1 } \
         { tracked=0 } \
-        END { if (c != 1 || l != 1) exit 1 }' /tmp/build-info; \
+        END { if (c != 1 || l != 1 || o != 1) exit 1 }' /tmp/build-info; \
     awk -v version="$COMPRESS_VERSION" ' \
         $1 == "dep" { selected=($2 == "github.com/klauspost/compress"); if (selected) count++; next } \
         $1 == "=>" && selected { if ($2 != "github.com/klauspost/compress" || $3 != version) exit 1; fixed++; selected=0 } \
@@ -45,8 +50,8 @@ RUN setcap cap_net_bind_service=+p /usr/bin/caddy
 
 ARG IMAGE_VERSION=development
 ARG VCS_REF=unknown
-LABEL org.opencontainers.image.title="Caddy with Layer 4" \
-      org.opencontainers.image.description="Caddy with the Layer 4 module" \
+LABEL org.opencontainers.image.title="Caddy with Layer 4 and OIDC" \
+      org.opencontainers.image.description="Caddy with Layer 4 and OIDC modules" \
       org.opencontainers.image.source="https://github.com/ugns/caddy" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.version="$IMAGE_VERSION" \
