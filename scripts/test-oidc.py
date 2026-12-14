@@ -79,7 +79,9 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         elif self.path == "/jwks":
             self.reply(200, {"keys": [f.jwk]})
         elif self.path == "/userinfo":
-            if self.headers.get("Authorization") != "Bearer fixture-access":
+            if self.headers.get("Authorization") == "Bearer fixture-unavailable":
+                self.reply(503, {})
+            elif self.headers.get("Authorization") != "Bearer fixture-access":
                 self.reply(401, {})
             else:
                 # Deliberately differs from the ID-token hd claim.
@@ -121,11 +123,22 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             del claims["hd"]
         elif mode == "wrong-type":
             claims["hd"] = 123
+        elif mode == "case":
+            claims["hd"] = DOMAIN.upper()
+        elif mode == "suffix":
+            claims["hd"] = DOMAIN + ".invalid"
+        elif mode == "prefix":
+            claims["hd"] = "not-" + DOMAIN
+        elif mode == "object":
+            claims["hd"] = {"domain": DOMAIN}
+        elif mode == "array-external":
+            claims["hd"] = ["external.example"]
         elif mode == "missing-token":
             self.reply(200, {"access_token": "fixture-access", "token_type": "Bearer"})
             return
         token = f.sign(claims, mode == "signature")
-        self.reply(200, {"access_token": "fixture-access", "token_type": "Bearer",
+        self.reply(200, {"access_token": ("fixture-unavailable" if mode == "userinfo-error"
+                                          else "fixture-access"), "token_type": "Bearer",
                          "expires_in": 300, "id_token": token})
 
 
@@ -272,7 +285,7 @@ def main():
                         "unsafe CSRF cookie")
                 return state, pair, q["code_challenge"][0]
 
-            def exchange(mode="valid", state_override=None, wrong_pkce=False):
+            def exchange(mode="valid", state_override=None, wrong_pkce=False, replay=False):
                 state, csrf, challenge = begin()
                 code = secrets.token_urlsafe(24)
                 provider.codes[code] = {"mode": mode, "redirect_uri": callback,
@@ -282,6 +295,14 @@ def main():
                 before = upstream.hits
                 result = call(listen, path, {"Cookie": csrf})
                 require(upstream.hits == before, "callback reached upstream")
+                if replay:
+                    require(result[0] == 302, "initial callback failed")
+                    again = call(listen, path, {"Cookie": csrf})
+                    require(again[0] == 400, "replayed authorization code accepted")
+                    require(not any(x.startswith(COOKIE + "=") for x in
+                                    again[1].get_all("Set-Cookie", [])),
+                            "replayed callback issued session")
+                    require(upstream.hits == before, "replayed callback reached upstream")
                 return result
 
             denied()
@@ -306,16 +327,20 @@ def main():
             require(provider.exchanges == before, "invalid state reached token endpoint")
             require(exchange(wrong_pkce=True)[0] == 400, "PKCE mismatch accepted")
             print("PASS state and PKCE rejection", flush=True)
+            exchange(replay=True)
+            print("PASS callback replay with consumed authorization code", flush=True)
 
             for mode in ("signature", "issuer", "audience", "expired", "missing-token",
-                         "provider-error"):
+                         "provider-error", "userinfo-error"):
                 status, h, _ = exchange(mode)
                 require(status == 400, "invalid token accepted: " + mode)
                 require(not any(x.startswith(COOKIE + "=") for x in
                                 h.get_all("Set-Cookie", [])), "invalid session issued")
                 print("PASS rejected " + mode, flush=True)
 
-            for mode in ("external", "missing", "wrong-type", "valid", "short"):
+            denied_claims = ("external", "missing", "wrong-type", "case", "suffix",
+                             "prefix", "object", "array-external")
+            for mode in (*denied_claims, "valid", "short"):
                 status, h, _ = exchange(mode)
                 require(status == 302 and "no-store" in h.get("Cache-Control", ""),
                         "callback failed: " + mode)
@@ -323,7 +348,7 @@ def main():
                 session, raw = cookie(h, COOKIE)
                 require("Secure" in raw and "HttpOnly" in raw and "SameSite=Lax" in raw
                         and "Domain=" not in raw, "unsafe session cookie")
-                if mode in ("external", "missing", "wrong-type"):
+                if mode in denied_claims:
                     denied(headers={"Cookie": session})
                 else:
                     before = upstream.hits
