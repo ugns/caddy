@@ -5,7 +5,7 @@ ARG LAYER4_VERSION=v0.1.3
 
 # GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
 # renovate: datasource=go depName=github.com/klauspost/compress
-ARG COMPRESS_VERSION=v1.20.5
+ARG COMPRESS_VERSION=v1.21.0
 
 COPY scripts/collect-licenses.go /tmp/collect-licenses.go
 RUN set -eux; \
