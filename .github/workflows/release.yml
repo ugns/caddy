@@ -42,15 +42,17 @@ jobs:
           set -euo pipefail
           caddy=$(sed -nE 's|^FROM docker.io/library/caddy:([0-9.]+)-builder-alpine@.*|\1|p' Containerfile)
           l4=$(sed -n 's/^ARG LAYER4_VERSION=v//p' Containerfile)
+          oidc=$(sed -n 's/^ARG OIDC_VERSION=v//p' Containerfile)
           [[ "$caddy" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$l4" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          version="$caddy-l4.$l4-r0"
+          [[ "$oidc" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="$caddy-l4.$l4-oidc.$oidc-r0"
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             version="${GITHUB_REF_NAME#v}"
-            [[ "$version" == "$caddy-l4.$l4-r"* ]]
+            [[ "$version" == "$caddy-l4.$l4-oidc.$oidc-r"* ]]
             revision="${version##*-r}"
             [[ "$revision" =~ ^[1-9][0-9]*$ ]]
-            [[ "$version" == "$caddy-l4.$l4-r$revision" ]]
+            [[ "$version" == "$caddy-l4.$l4-oidc.$oidc-r$revision" ]]
             git merge-base --is-ancestor HEAD origin/main
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
