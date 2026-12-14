@@ -30,7 +30,7 @@ For production, use the immutable OCI index reference from the selected release'
 
 The build must use independently digest-pinned builder and runtime images with matching Caddy versions. Verify the resolved Go module versions and reject mismatches. Validate the upstream module set and runtime metadata against the pinned official runtime.
 
-Both architectures must pass HTTP reverse proxy, standard Caddyfile, TCP proxy, TLS termination, PROXY protocol v2 (including original client address and payload), persistence, reload and shutdown tests. Layer 4 configuration support must be documented based on tested behavior.
+Both architectures must pass the OIDC acceptance suite as well as HTTP reverse proxy, standard Caddyfile, TCP proxy, TLS termination, PROXY protocol v2 (including original client address and payload), persistence, reload and shutdown tests. Layer 4 configuration support must be documented based on tested behavior.
 
 ## Release policy
 
@@ -61,4 +61,4 @@ Missing module-root license material is flagged for review. A release tag is blo
 
 ## OIDC security status
 
-The OIDC module is included for evaluation. Do not enable it for a production authentication boundary until the upstream advisories, claim matching, browser-only authentication and end-to-end failure-mode tests have been reviewed. The image contains no OAuth credentials or authorization policy. For browser-only use, configure only the cookie authenticator explicitly; the module defaults also include bearer authentication. Cookie session expiration is not necessarily equivalent to immediate identity-provider revocation.
+The OIDC module is included for evaluation. Do not enable it for a production authentication boundary until the upstream advisories, claim matching, browser-only authentication and end-to-end failure-mode tests have been reviewed. The image contains no OAuth credentials or authorization policy. For browser-only use, configure only the cookie authenticator explicitly; the module defaults also include bearer authentication. Cookie session expiration is not necessarily equivalent to immediate identity-provider revocation. See [OIDC evaluation configuration](docs/oidc-usage.md) and [security acceptance and release disposition](docs/oidc-security.md). Historical Layer-4-only releases do not contain OIDC.

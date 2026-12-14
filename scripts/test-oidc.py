@@ -42,8 +42,9 @@ def require(condition, message):
         raise AssertionError(message)
 
 
-def call(port, path="/", headers=None, method="GET", timeout=20):
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+def call(port, path="/", headers=None, method="GET", timeout=20, source=None):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout,
+                                      source_address=(source, 0) if source else None)
     try:
         conn.request(method, path, headers=headers or {})
         resp = conn.getresponse()
@@ -446,6 +447,36 @@ def main():
                         time.sleep(10)
                         denied(headers={"Cookie": session})
                 print("PASS session " + mode, flush=True)
+        finally:
+            podman("rm", "-f", name, check=False)
+
+        # Distinct loopback source addresses model a trusted proxy and an
+        # untrusted direct peer. No external network or DNS is involved.
+        trusted_config = baseline.replace("    admin off\n",
+            "    admin off\n    servers {\n"
+            "        trusted_proxies static 127.0.0.2/32\n"
+            "    }\n", 1)
+        require(trusted_config != baseline, "trusted proxy configuration mutation failed")
+        config.write_text(trusted_config)
+        podman("run", "--rm", *args, IMAGE, "caddy", "validate", "--config",
+               "/test/Caddyfile", "--adapter", "caddyfile")
+        try:
+            start_caddy()
+            forwarded = {"Accept": "text/html", "X-Forwarded-Host": "portal.example",
+                         "X-Forwarded-Proto": "https", "X-Forwarded-For": "192.0.2.20"}
+            before = upstream.hits
+            for source, expected in (("127.0.0.2", "https://portal.example/oauth2/callback"),
+                                     ("127.0.0.1", callback)):
+                status, h, _ = call(listen, "/dashboard", forwarded, source=source)
+                require(status == 302, "proxy login did not redirect")
+                loc = urllib.parse.urlsplit(h["Location"])
+                require(loc.scheme + "://" + loc.netloc == provider.issuer,
+                        "proxy login changed authorization provider")
+                q = urllib.parse.parse_qs(loc.query)
+                require(q["redirect_uri"] == [expected], "incorrect proxy callback origin")
+                require("no-store" in h.get("Cache-Control", ""), "cacheable proxy login")
+                require(upstream.hits == before, "proxy login reached upstream")
+            print("PASS trusted and untrusted proxy callback origins", flush=True)
         finally:
             podman("rm", "-f", name, check=False)
 
