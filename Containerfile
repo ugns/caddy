@@ -3,10 +3,10 @@ FROM docker.io/library/caddy:2.11.9-builder-alpine@sha256:eb9c50343f779a125fd9d5
 # renovate: datasource=go depName=github.com/mholt/caddy-l4
 ARG LAYER4_VERSION=v0.1.3
 
-# GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
 # renovate: datasource=go depName=github.com/relvacode/caddy-oidc
 ARG OIDC_VERSION=v0.4.5
 
+# GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
 # renovate: datasource=go depName=github.com/klauspost/compress
 ARG COMPRESS_VERSION=v1.20.5
 
