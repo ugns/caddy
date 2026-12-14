@@ -170,12 +170,12 @@ def cookie(headers, name):
 def main():
     with contextlib.ExitStack() as stack:
         root = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        key = root / "signing.pem"
-        badkey = root / "wrong.pem"
-        for path in (key, badkey):
+        signing_key = root / "signing.pem"
+        wrong_signing_key = root / "wrong.pem"
+        for path in (signing_key, wrong_signing_key):
             openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
                     "-out", str(path))
-        modulus = openssl("rsa", "-in", str(key), "-noout", "-modulus").decode().strip()
+        modulus = openssl("rsa", "-in", str(signing_key), "-noout", "-modulus").decode().strip()
         provider = start(stack, Fixture)
         provider.issuer = "http://127.0.0.1:" + str(provider.server_port)
         provider.jwk = {"kty": "RSA", "kid": "fixture", "alg": "RS256", "use": "sig",
@@ -188,7 +188,7 @@ def main():
             header = b64(json.dumps({"alg": "RS256", "kid": "fixture"}).encode())
             payload = b64(json.dumps(claims).encode())
             data = (header + "." + payload).encode()
-            signature = openssl("dgst", "-sha256", "-sign", str(badkey if bad else key),
+            signature = openssl("dgst", "-sha256", "-sign", str(wrong_signing_key if bad else signing_key),
                                 data=data)
             return data.decode() + "." + b64(signature)
 
@@ -333,8 +333,8 @@ def main():
                             "valid session failed")
                     require(COOKIE not in upstream.last_cookie, "session leaked upstream")
                     if mode == "valid":
-                        key, value = session.split("=", 1)
-                        tampered = key + "=" + ("A" if value[0] != "A" else "B") + value[1:]
+                        cookie_name, value = session.split("=", 1)
+                        tampered = cookie_name + "=" + ("A" if value[0] != "A" else "B") + value[1:]
                         denied(headers={"Cookie": tampered})
                     else:
                         time.sleep(5)
