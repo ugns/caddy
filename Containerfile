@@ -1,4 +1,4 @@
-FROM docker.io/library/caddy:2.11.9-builder-alpine@sha256:eb9c50343f779a125fd9d5fc3fbafcde2bafb6d61454af0bdad174f3a4eb6ae6 AS builder
+FROM docker.io/library/caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1ed0bef225f88a08b13b6ab49d2acb9c25236ce2d8b AS builder
 
 # renovate: datasource=go depName=github.com/mholt/caddy-l4
 ARG LAYER4_VERSION=v0.1.3
@@ -8,7 +8,7 @@ ARG OIDC_VERSION=v0.4.5
 
 # GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
 # renovate: datasource=go depName=github.com/klauspost/compress
-ARG COMPRESS_VERSION=v1.20.5
+ARG COMPRESS_VERSION=v1.21.0
 
 COPY scripts/collect-licenses.go /tmp/collect-licenses.go
 RUN set -eux; \
