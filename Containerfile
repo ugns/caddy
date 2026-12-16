@@ -4,7 +4,7 @@ FROM docker.io/library/caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1
 ARG LAYER4_VERSION=v0.1.3
 
 # renovate: datasource=go depName=github.com/relvacode/caddy-oidc
-ARG OIDC_VERSION=v0.4.5
+ARG OIDC_VERSION=v0.5.0
 
 # GHSA-fpmh-frq8-7rj8: remove when upstream resolves a fixed version.
 # renovate: datasource=go depName=github.com/klauspost/compress
