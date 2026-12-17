@@ -36,9 +36,9 @@ FROM docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34
 
 # Temporary Alpine 3.24 security remediation; retain only until upstream fixes land.
 RUN apk add --no-cache --upgrade \
-    busybox=1.37.0-r32 \
-    busybox-binsh=1.37.0-r32 \
-    ssl_client=1.37.0-r32 \
+    busybox=1.37.0-r35 \
+    busybox-binsh=1.37.0-r35 \
+    ssl_client=1.37.0-r35 \
     libcrypto3=3.5.10-r0 \
     libssl3=3.5.10-r0 \
     zlib=1.4-r0
